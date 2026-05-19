@@ -1,0 +1,70 @@
+import requests
+import os
+import time
+from multiprocessing import Pool
+
+POKEMON_LIMIT = 500
+
+BASE_URL = (
+    f"https://pokeapi.co/api/v2/pokemon?limit={POKEMON_LIMIT}"
+)
+
+OUTPUT_DIR = "images/500/4_multiprocessing"
+
+
+def download_pokemon_image(pokemon):
+
+    pokemon_name = pokemon["name"]
+
+    try:
+        # Dados do Pokémon
+        pokemon_data = requests.get(
+            pokemon["url"],
+            timeout=10
+        ).json()
+
+        # URL da imagem
+        image_url = pokemon_data["sprites"]["front_default"]
+
+        if image_url:
+
+            os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+            file_path = os.path.join(
+                OUTPUT_DIR,
+                f"{pokemon_name}.png"
+            )
+
+            image_data = requests.get(
+                image_url,
+                timeout=10
+            ).content
+
+            with open(file_path, "wb") as f:
+                f.write(image_data)
+
+
+    except Exception as e:
+        print(f"Erro em {pokemon_name}: {e}")
+
+
+def main():
+
+    response = requests.get(BASE_URL)
+
+    pokemons = response.json()["results"]
+
+    start_time = time.time()
+
+    with Pool(processes=4) as pool:
+        pool.map(download_pokemon_image, pokemons)
+
+    end_time = time.time()
+
+    total_time = end_time - start_time
+
+    print(f"\nTempo com 4 processos: {total_time:.2f} segundos")
+
+
+if __name__ == "__main__":
+    main()
